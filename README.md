@@ -17,6 +17,19 @@ No Google account required. No ads. No tracking.
 > those restrictions the way a native Android app is.
 
 ---
+
+## Demo
+
+[![Watch the ChruPipe demo](demo/image/dark.png)](demo/video/Chrupipe.mp4)
+
+[▶ Watch the demo video](demo/video/Chrupipe.mp4)
+
+| Light theme | Dark theme |
+|---|---|
+| ![ChruPipe in light mode](demo/image/light.png) | ![ChruPipe in dark mode](demo/image/dark.png) |
+
+---
+
 ## Branches
 
 - `dev` - active development happens here. If you want to contribute, branch off `dev` and open your PR against `dev`.
@@ -35,19 +48,20 @@ See the [CONTRIBUTING guide](./CONTRIBUTING.md) for setup, build checks, and cod
 ## Table of Contents
 
 1. [Features](#features)
-2. [Tech Stack](#tech-stack)
-3. [Prerequisites](#prerequisites)
-4. [Quick Start](#quick-start)
-5. [Running in Development](#running-in-development)
-6. [Running with Docker](#running-with-docker)
-7. [Configuration](#configuration)
-8. [Desktop App (Tauri)](#desktop-app-tauri)
-9. [User Guide](#user-guide)
-10. [Settings Reference](#settings-reference)
-11. [SponsorBlock](#sponsorblock)
-12. [API Reference](#api-reference)
-13. [Project Structure](#project-structure)
-14. [Troubleshooting](#troubleshooting)
+2. [Demo](#demo)
+3. [Tech Stack](#tech-stack)
+4. [Prerequisites](#prerequisites)
+5. [Quick Start](#quick-start)
+6. [Running in Development](#running-in-development)
+7. [Running with Docker](#running-with-docker)
+8. [Configuration](#configuration)
+9. [Desktop App (Tauri)](#desktop-app-tauri)
+10. [User Guide](#user-guide)
+11. [Settings Reference](#settings-reference)
+12. [SponsorBlock](#sponsorblock)
+13. [API Reference](#api-reference)
+14. [Project Structure](#project-structure)
+15. [Troubleshooting](#troubleshooting)
 
 ---
 
