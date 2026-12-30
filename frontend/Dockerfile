@@ -5,7 +5,7 @@
 # Use the Node.js 22 LTS Alpine image.
 # This stage contains everything needed to install
 # dependencies and build the application.
-FROM node:26-alpine3.22 AS builder
+FROM node:22-alpine3.22 AS builder
 
 # Apply the latest security fixes to the build environment packages.
 RUN apk upgrade --no-cache
