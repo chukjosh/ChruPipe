@@ -27,7 +27,7 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
-val ktorVersion = "2.3.12"
+val ktorVersion = "3.6.3"
 val exposedVersion = "0.50.1"
 val kotlinVersion = "2.0.0"
 
