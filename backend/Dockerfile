@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM eclipse-temurin:25-jdk AS builder
+FROM eclipse-temurin:22-jdk AS builder
 
 # The Gradle wrapper script (gradlew) and wrapper JAR are gitignored, so
 # install the Gradle version pinned in gradle/wrapper/gradle-wrapper.properties
@@ -25,7 +25,7 @@ COPY . .
 RUN gradle buildFatJar --no-daemon
 
 # Stage 2: Runtime
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:22-jre
 
 WORKDIR /app
 
