@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.0.0"
-    kotlin("plugin.serialization") version "2.0.0"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
     id("io.ktor.plugin") version "2.3.12"
     application
 }
@@ -29,7 +29,7 @@ repositories {
 
 val ktorVersion = "2.3.12"
 val exposedVersion = "0.50.1"
-val kotlinVersion = "2.0.0"
+val kotlinVersion = "2.5.0"
 
 dependencies {
     // Ktor server
@@ -48,7 +48,7 @@ dependencies {
 
     // Serialization
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // NewPipeExtractor — the core library
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.4")
@@ -58,14 +58,14 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-dao:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-jdbc:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-java-time:$exposedVersion")
-    implementation("org.xerial:sqlite-jdbc:3.45.3.0")
+    implementation("org.xerial:sqlite-jdbc:3.55.0.0")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     // Logging
-    implementation("ch.qos.logback:logback-classic:1.5.6")
-    implementation("io.github.cdimascio:dotenv-kotlin:6.4.1")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
+    implementation("io.github.cdimascio:dotenv-kotlin:6.6.0")
 
     // Testing
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
