@@ -33,11 +33,21 @@ fun Route.storageSettingsRoutes() {
             @Serializable
             data class SettingsPayload(val downloadsDir: String? = null, val dataDir: String? = null, val trendingCountry: String? = null)
             val payload = call.receive<SettingsPayload>()
+            val sanitizedDownloadsDir = payload.downloadsDir?.let { raw ->
+                val canonical = java.io.File(raw).canonicalPath
+                require(!raw.contains("..")) { "Invalid downloadsDir path" }
+                canonical
+            }
+            val sanitizedDataDir = payload.dataDir?.let { raw ->
+                val canonical = java.io.File(raw).canonicalPath
+                require(!raw.contains("..")) { "Invalid dataDir path" }
+                canonical
+            }
             // Load existing settings (if any)
             val existing = StorageSettingsRepository.load()
             val newSettings = com.chrupipe.util.StorageSettings(
-                downloadsDir = payload.downloadsDir ?: existing?.downloadsDir,
-                dataDir = payload.dataDir ?: existing?.dataDir,
+                downloadsDir = sanitizedDownloadsDir ?: existing?.downloadsDir,
+                dataDir = sanitizedDataDir ?: existing?.dataDir,
                 trendingCountry = payload.trendingCountry ?: existing?.trendingCountry ?: "US"
             )
             // Persist the new settings

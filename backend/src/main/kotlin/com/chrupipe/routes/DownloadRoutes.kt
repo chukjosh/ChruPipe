@@ -33,8 +33,28 @@ import java.util.concurrent.TimeUnit
 
 private val httpClient = HttpClient(CIO) {
     expectSuccess = false
+    followRedirects = false
     engine {
         requestTimeout = 0
+    }
+}
+
+private const val MAX_DOWNLOAD_BYTES = 10L * 1024L * 1024L * 1024L
+
+private fun isAllowedDownloadUrl(url: String): Boolean {
+    return try {
+        val uri = URI(url)
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return false
+        val host = uri.host?.lowercase() ?: return false
+        if (host == "localhost" || host.endsWith(".localhost")) return false
+        val addresses = java.net.InetAddress.getAllByName(host)
+        addresses.isNotEmpty() && addresses.none {
+            it.isAnyLocalAddress || it.isLoopbackAddress || it.isLinkLocalAddress ||
+                it.isSiteLocalAddress || it.isMulticastAddress
+        }
+    } catch (_: Exception) {
+        false
     }
 }
 
@@ -60,6 +80,7 @@ private fun Application.launchDownload(
             return@launch
         }
 
+        require(isAllowedDownloadUrl(streamUrl)) { "Disallowed streamUrl" }
         val existingBytes = if (resume && outputFile.exists()) outputFile.length() else 0L
         val response = httpClient.get(streamUrl) {
             headers {
@@ -85,8 +106,11 @@ private fun Application.launchDownload(
                     currentCoroutineContext().ensureActive()
                     val read = channel.readAvailable(buffer, 0, buffer.size)
                     if (read > 0) {
-                        outputStream.write(buffer, 0, read)
                         downloadedBytes += read.toLong()
+                        if (downloadedBytes > MAX_DOWNLOAD_BYTES) {
+                            throw IllegalStateException("Download exceeds maximum allowed size")
+                        }
+                        outputStream.write(buffer, 0, read)
                         val now = System.currentTimeMillis()
                         if (downloadedBytes - lastProgressUpdateBytes >= PROGRESS_UPDATE_BYTES ||
                             now - lastProgressUpdateAt >= PROGRESS_UPDATE_INTERVAL_MS
