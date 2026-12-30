@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.5.0"
-    kotlin("plugin.serialization") version "2.5.0"
+    kotlin("jvm") version "2.0.0"
+    kotlin("plugin.serialization") version "2.0.0"
     id("io.ktor.plugin") version "2.3.12"
     application
 }
@@ -29,7 +29,7 @@ repositories {
 
 val ktorVersion = "2.3.12"
 val exposedVersion = "0.50.1"
-val kotlinVersion = "2.5.0"
+val kotlinVersion = "2.0.0"
 
 dependencies {
     // Ktor server
@@ -48,7 +48,7 @@ dependencies {
 
     // Serialization
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
     // NewPipeExtractor — the core library
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.4")
