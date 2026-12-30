@@ -28,7 +28,7 @@ repositories {
 }
 
 val ktorVersion = "2.3.12"
-val exposedVersion = "0.50.1"
+val exposedVersion = "1.6.2"
 val kotlinVersion = "2.0.0"
 
 dependencies {
