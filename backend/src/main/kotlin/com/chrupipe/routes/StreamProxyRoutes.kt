@@ -16,11 +16,9 @@ import java.net.URI
 
 private val proxyClient = HttpClient(CIO) {
     expectSuccess = false
+    followRedirects = false
     engine {
-        // 0 = no timeout — the proxy is a pure pipe; killing it mid-stream
-        // causes a "Cannot write to a channel" crash on the already-committed
-        // response. Let the client's own TCP connection determine liveness.
-        requestTimeout = 0
+        requestTimeout = 60_000
     }
 }
 
@@ -52,10 +50,7 @@ fun Route.streamProxyRoutes() {
                     append(HttpHeaders.UserAgent, PROXY_USER_AGENT)
                     rangeHeader?.let { append(HttpHeaders.Range, it) }
 
-                    call.request.headers["Referer"]?.let { append("Referer", it) }
-                    call.request.headers["Origin"]?.let { append("Origin", it) }
                     call.request.headers[HttpHeaders.Accept]?.let { append(HttpHeaders.Accept, it) }
-                    call.request.headers[HttpHeaders.Cookie]?.let { append(HttpHeaders.Cookie, it) }
 
                     append("Referer", "https://soundcloud.com/")
                     append("Origin", "https://soundcloud.com")
@@ -63,9 +58,10 @@ fun Route.streamProxyRoutes() {
             }.execute()
 
             val body = upstream.bodyAsChannel()
-            val contentType = upstream.headers[HttpHeaders.ContentType]
-                    ?.let { runCatching { ContentType.parse(it) }.getOrNull() }
-                    ?: ContentType.Application.OctetStream
+            val rawContentType = upstream.headers[HttpHeaders.ContentType]
+                ?.let { runCatching { ContentType.parse(it) }.getOrNull() }
+            val contentType = rawContentType?.takeIf { isSafeProxyContentType(it) }
+                ?: ContentType.Application.OctetStream
 
             val upstreamAcceptRanges = upstream.headers[HttpHeaders.AcceptRanges]
             val upstreamContentRange = upstream.headers[HttpHeaders.ContentRange]
@@ -82,6 +78,7 @@ fun Route.streamProxyRoutes() {
                         val safeTitle = titleParam.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(100)
                         append(HttpHeaders.ContentDisposition, "inline; filename=\"$safeTitle.$ext\"")
                     }
+                    append("X-Content-Type-Options", "nosniff")
                     append(HttpHeaders.AcceptRanges, upstreamAcceptRanges ?: "bytes")
                     if (upstreamContentRange != null) {
                         append(HttpHeaders.ContentRange, upstreamContentRange)
@@ -121,6 +118,14 @@ fun Route.streamProxyRoutes() {
     }
 }
 
+private fun isSafeProxyContentType(contentType: ContentType): Boolean {
+    val type = contentType.contentType.lowercase()
+    val subtype = contentType.contentSubtype.lowercase()
+    if (type == "video" || type == "audio") return true
+    return (type == "application" && subtype in setOf("vnd.apple.mpegurl", "x-mpegurl", "octet-stream")) ||
+        (type == "text" && subtype in setOf("vtt", "plain"))
+}
+
 /** Only proxy public http(s) URLs; block obvious SSRF targets. */
 private fun isAllowedProxyUrl(url: String): Boolean {
     return try {
@@ -131,11 +136,16 @@ private fun isAllowedProxyUrl(url: String): Boolean {
         val host = uri.host?.lowercase() ?: return false
         if (host == "localhost" || host.endsWith(".localhost")) return false
 
-        val address = InetAddress.getByName(host)
-        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress) {
-            return false
+        val addresses = InetAddress.getAllByName(host)
+        if (addresses.isEmpty()) return false
+        for (address in addresses) {
+            if (address.isAnyLocalAddress || address.isLoopbackAddress ||
+                address.isLinkLocalAddress || address.isSiteLocalAddress ||
+                address.isMulticastAddress
+            ) {
+                return false
+            }
         }
-        if (address.isSiteLocalAddress) return false
 
         true
     } catch (_: Exception) {

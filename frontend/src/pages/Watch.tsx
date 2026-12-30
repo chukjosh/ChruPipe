@@ -665,6 +665,19 @@ export default function Watch() {
             </button>
           )}
 
+          {/* Direct stream download */}
+          {!useHls && effectivePlaybackUrl && (
+            <a
+              href={effectivePlaybackUrl}
+              download={stream.title ? `${stream.title}.mp4` : 'video.mp4'}
+              title="Download video"
+              className="p-2 rounded-lg transition-colors text-sm flex items-center gap-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+            >
+              <Download size={15} />
+              <span className="hidden sm:inline">Download</span>
+            </a>
+          )}
+
           {useHls && !backgroundAudioMode && hlsAudioTracks.length > 1 && (
             <label className="flex items-center gap-2 text-xs text-neutral-400">
               Audio:
