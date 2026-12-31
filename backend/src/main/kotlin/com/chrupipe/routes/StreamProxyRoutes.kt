@@ -11,6 +11,8 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.CancellationException
+import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
 
@@ -138,17 +140,36 @@ private fun isAllowedProxyUrl(url: String): Boolean {
 
         val addresses = InetAddress.getAllByName(host)
         if (addresses.isEmpty()) return false
-        for (address in addresses) {
-            if (address.isAnyLocalAddress || address.isLoopbackAddress ||
-                address.isLinkLocalAddress || address.isSiteLocalAddress ||
-                address.isMulticastAddress
-            ) {
-                return false
-            }
-        }
+        if (addresses.any(::isBlockedProxyAddress)) return false
 
         true
     } catch (_: Exception) {
         false
+    }
+}
+
+internal fun isBlockedProxyAddress(address: InetAddress): Boolean {
+    if (address.isAnyLocalAddress ||
+        address.isLoopbackAddress ||
+        address.isLinkLocalAddress ||
+        address.isSiteLocalAddress ||
+        address.isMulticastAddress
+    ) {
+        return true
+    }
+    val bytes = address.address
+    return when (address) {
+        is Inet4Address -> {
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            b0 == 0 ||
+                (b0 == 100 && (b1 and 0xC0) == 64) || // CGNAT 100.64.0.0/10
+                (b0 == 198 && (b1 == 18 || b1 == 19)) // Benchmarking 198.18.0.0/15
+        }
+        is Inet6Address -> {
+            val b0 = bytes[0].toInt() and 0xFF
+            (b0 and 0xFE) == 0xFC // Unique local address fc00::/7
+        }
+        else -> true
     }
 }
