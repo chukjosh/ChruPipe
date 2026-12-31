@@ -182,20 +182,20 @@ Switch services using the dropdown in the search bar. The service selector only 
 | Tool | Version | Purpose |
 |---|---|---|
 | Node.js | 22 LTS | JavaScript runtime |
-| TypeScript | 5.4.5 | Type-safe JavaScript |
-| Vite | 5.3.1 | Dev server & build tool |
-| React Router | 6.30.3 | Client-side routing |
+| TypeScript | 5.9.3 | Type-safe JavaScript |
+| Vite | 6.4.6 | Dev server & build tool |
+| React Router | 7.18.5 | Client-side routing |
 
 **UI & Styling:**
 | Library | Version | Purpose |
 |---|---|---|
 | React | 18.3.1 | Component framework |
 | React DOM | 18.3.1 | React rendering engine |
-| Tailwind CSS | 3.4.4 | Utility-first CSS |
-| PostCSS | 8.4.38 | CSS preprocessor |
-| Autoprefixer | 10.4.19 | CSS vendor prefixes |
+| Tailwind CSS | 3.4.19 | Utility-first CSS |
+| PostCSS | 8.5.35 | CSS preprocessor |
+| Autoprefixer | 10.7.1 | CSS vendor prefixes |
 | clsx | 2.1.1 | Conditional CSS classes |
-| Lucide React | 0.383.0 | Icon library |
+| Lucide React | 1.96.0 | Icon library |
 
 **State & Data:**
 | Library | Version | Purpose |
