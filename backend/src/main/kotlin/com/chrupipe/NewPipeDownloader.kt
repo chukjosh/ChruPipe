@@ -29,6 +29,24 @@ class NewPipeDownloader private constructor() : Downloader() {
             }
             return instance!!
         }
+
+        private const val MAX_RESPONSE_BYTES = 20 * 1024 * 1024 // 20 MB
+
+        private fun readTextLimited(stream: InputStream, maxBytes: Int = MAX_RESPONSE_BYTES): String {
+            val buffer = ByteArray(8192)
+            val out = java.io.ByteArrayOutputStream()
+            var total = 0
+            while (true) {
+                val read = stream.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) {
+                    throw java.io.IOException("Response exceeded maximum allowed size of $maxBytes bytes")
+                }
+                out.write(buffer, 0, read)
+            }
+            return out.toString(Charsets.UTF_8.name())
+        }
     }
 
     override fun execute(request: Request): Response {
@@ -103,7 +121,7 @@ class NewPipeDownloader private constructor() : Downloader() {
                 contentEncoding?.equals("deflate", ignoreCase = true) == true -> InflaterInputStream(rawStream)
                 else -> rawStream
             }
-            decodedStream.bufferedReader(Charsets.UTF_8).readText()
+            readTextLimited(decodedStream)
         } catch (e: Exception) {
             try {
                 val errorEncoding = connection.getHeaderField("Content-Encoding")
@@ -115,7 +133,7 @@ class NewPipeDownloader private constructor() : Downloader() {
                     errorEncoding?.equals("deflate", ignoreCase = true) == true -> InflaterInputStream(errStream)
                     else -> errStream
                 }
-                decodedErr.bufferedReader(Charsets.UTF_8).readText()
+                readTextLimited(decodedErr)
             } catch (e2: Exception) {
                 ""
             }

@@ -51,11 +51,20 @@ private fun isAllowedDownloadUrl(url: String): Boolean {
         val addresses = java.net.InetAddress.getAllByName(host)
         addresses.isNotEmpty() && addresses.none {
             it.isAnyLocalAddress || it.isLoopbackAddress || it.isLinkLocalAddress ||
-                it.isSiteLocalAddress || it.isMulticastAddress
+                it.isSiteLocalAddress || it.isMulticastAddress || isCgnatAddress(it)
         }
     } catch (_: Exception) {
         false
     }
+}
+
+private fun isCgnatAddress(address: java.net.InetAddress): Boolean {
+    if (address !is java.net.Inet4Address) return false
+    val bytes = address.address
+    val b0 = bytes[0].toInt() and 0xFF
+    val b1 = bytes[1].toInt() and 0xFF
+    // 100.64.0.0/10 (CGNAT / shared address space)
+    return b0 == 100 && (b1 in 64..127)
 }
 
 private val downloadJobs = ConcurrentHashMap<Int, Job>()
@@ -82,17 +91,18 @@ private fun Application.launchDownload(
 
         require(isAllowedDownloadUrl(streamUrl)) { "Disallowed streamUrl" }
         val existingBytes = if (resume && outputFile.exists()) outputFile.length() else 0L
-        val response = httpClient.get(streamUrl) {
+        var downloadedBytes = 0L
+        httpClient.prepareGet(streamUrl) {
             headers {
                 append(HttpHeaders.UserAgent, defaultStreamUserAgent())
                 if (existingBytes > 0) append(HttpHeaders.Range, "bytes=$existingBytes-")
             }
-        }
+        }.execute { response ->
         val appendToFile = existingBytes > 0 && response.status == HttpStatusCode.PartialContent
         val startingBytes = if (appendToFile) existingBytes else 0L
         val responseLength = response.contentLength() ?: -1L
         val contentLength = if (responseLength > 0) responseLength + startingBytes else responseLength
-        var downloadedBytes = startingBytes
+        downloadedBytes = startingBytes
 
         response.bodyAsChannel().also { channel ->
             BufferedOutputStream(
@@ -122,6 +132,7 @@ private fun Application.launchDownload(
                     }
                 }
             }
+        }
         }
 
         DownloadRepository.markCompleted(downloadId, downloadedBytes)
@@ -201,9 +212,12 @@ private suspend fun downloadMuxInput(
             currentCoroutineContext().ensureActive()
             val read = channel.readAvailable(buffer, 0, buffer.size)
             if (read > 0) {
-                outputStream.write(buffer, 0, read)
                 downloadedBytes += read
                 val totalDownloaded = priorBytes + downloadedBytes
+                if (totalDownloaded > MAX_DOWNLOAD_BYTES) {
+                    throw IllegalStateException("Download exceeds maximum allowed size")
+                }
+                outputStream.write(buffer, 0, read)
                 if (totalDownloaded - lastProgressUpdateBytes >= PROGRESS_UPDATE_BYTES) {
                     DownloadRepository.updateProgress(downloadId, totalDownloaded, -1)
                     lastProgressUpdateBytes = totalDownloaded
@@ -263,7 +277,7 @@ private suspend fun muxLocalTracks(
         command.addAll(listOf("-map", "$subtitleInputIndex:0", "-c:s", "srt"))
         subtitleLanguage?.let { command.addAll(listOf("-metadata:s:s:0", "language=$it")) }
     }
-    command.addAll(listOf("-c:v", "copy", "-c:a", "copy", "-f", "matroska", outputFile.absolutePath))
+    command.addAll(listOf("-protocol_whitelist", "file", "-c:v", "copy", "-c:a", "copy", "-f", "matroska", outputFile.absolutePath))
 
     val process = ProcessBuilder(command).redirectErrorStream(true).start()
     val outputLines = LinkedBlockingQueue<String>()

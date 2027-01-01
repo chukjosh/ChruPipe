@@ -33,6 +33,7 @@ services:
 
     # Environment variables available inside the container.
     environment:
+      - HOST=0.0.0.0
       - DATA_DIR=/app/data
       - DOWNLOADS_DIR=/app/downloads
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
@@ -56,7 +57,7 @@ services:
     # Host Port : Container Port
     #     3000  :      80 (Nginx)
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
 
     # Start the frontend after the backend container.
     #

@@ -3,7 +3,9 @@ package com.chrupipe.plugins
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.cors.routing.*
+import io.ktor.server.response.*
 import java.net.InetAddress
+import java.net.URI
 
 fun Application.configureCORS() {
     val allowedOrigins = System.getenv("ALLOWED_ORIGINS")
@@ -12,6 +14,30 @@ fun Application.configureCORS() {
         ?.filter(String::isNotEmpty)
         ?.toSet()
         ?: emptySet()
+
+    val allowedHosts = allowedOrigins
+        .mapNotNull { runCatching { URI(it).host?.lowercase() }.getOrNull() }
+        .toSet()
+
+    // Reject requests with unexpected Host headers to prevent DNS-rebinding attacks
+    intercept(ApplicationCallPipeline.Plugins) {
+        val rawHost = call.request.headers[HttpHeaders.Host]?.trim()?.lowercase()
+        if (rawHost != null) {
+            val hostOnly = if (rawHost.startsWith("[")) {
+                rawHost.substringAfter("[").substringBefore("]")
+            } else {
+                rawHost.substringBefore(":")
+            }
+            val isAllowedHost = hostOnly in setOf("localhost", "127.0.0.1", "::1", "backend") ||
+                hostOnly in allowedHosts ||
+                isPrivateNetworkOrigin("http://$hostOnly")
+            if (!isAllowedHost) {
+                call.respond(HttpStatusCode.Forbidden, "Invalid Host header")
+                finish()
+                return@intercept
+            }
+        }
+    }
 
     install(CORS) {
         // Allow requests from the React frontend

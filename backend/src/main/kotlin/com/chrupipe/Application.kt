@@ -20,10 +20,12 @@ fun main() {
     // Initialize the SQLite database
     DatabaseFactory.init()
 
+    val host = System.getenv("HOST")?.takeIf { it.isNotBlank() } ?: "127.0.0.1"
+
     embeddedServer(
         Netty,
         port = 8080,
-        host = "0.0.0.0",
+        host = host,
         watchPaths = listOf("classes", "resources"),
         module = Application::module
     ).start(wait = true)
