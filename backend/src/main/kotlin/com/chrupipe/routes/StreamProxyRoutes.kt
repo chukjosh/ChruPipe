@@ -47,7 +47,7 @@ fun Route.streamProxyRoutes() {
         val rangeHeader = call.request.headers[HttpHeaders.Range]
 
         try {
-            val upstream = proxyClient.prepareGet(rawUrl) {
+            proxyClient.prepareGet(rawUrl) {
                 headers {
                     append(HttpHeaders.UserAgent, PROXY_USER_AGENT)
                     rangeHeader?.let { append(HttpHeaders.Range, it) }
@@ -57,7 +57,7 @@ fun Route.streamProxyRoutes() {
                     append("Referer", "https://soundcloud.com/")
                     append("Origin", "https://soundcloud.com")
                 }
-            }.execute()
+            }.execute { upstream ->
 
             val body = upstream.bodyAsChannel()
             val rawContentType = upstream.headers[HttpHeaders.ContentType]
@@ -108,6 +108,7 @@ fun Route.streamProxyRoutes() {
                     }
                 }
             })
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
